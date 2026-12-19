@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQLudus</title>
+  <style>
+    /* =====================================================================
+       1. THEME TOKENS
+       ===================================================================== */
+    :root {
+      --equation-stage-radius: 12px;
+      --target-indicator-radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+    background: var(--theme-page-background);
+     color: var(--theme-body-text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      padding: 16px 32px;
+      background: var(--theme-header-background);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--theme-subtle-border);
+      z-index: 20;
+    }
+
+    .brand {
+      flex: 0 0 230px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title {
+      flex: 0 0 auto;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--theme-accent);
+      letter-spacing: 0.5px;
+      line-height: 1.05;
+      text-shadow: 0 0 16px var(--theme-accent-glow);
+    }
+
+    .controls-hint {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--theme-muted-text);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .control-item {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: help;
+      white-space: nowrap;
+    }
+
+    .control-tooltip {
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      width: 360px;
+      max-width: 360px;
+      min-height: 54px;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border: 1px solid var(--theme-accent);
+      border-radius: 8px;
+      background: var(--theme-tooltip-background);
+      color: var(--theme-body-text);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: break-word;
+      box-shadow: 0 10px 24px var(--theme-shadow-strong);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+      z-index: 2000;
+    }
+
+    .control-item:hover .control-tooltip,
+    .control-item:focus-visible .control-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .key-badge {
+      background: var(--theme-control-background);
+      border: 1px solid var(--theme-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: var(--theme-body-text);
+      font-family: inherit;
+      font-weight: bold;
+      box-shadow: 0 2px 4px var(--theme-shadow-soft);
+    }
+
+    button {
+      background: var(--theme-button-background);
+      color: var(--theme-button-text);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px var(--theme-button-shadow);
+    }
+    button:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px var(--theme-button-shadow-hover);
+    }
+
+    .secondary-button {
+      background: var(--theme-transparent);
+      border: 1px solid var(--theme-border);
+      color: var(--theme-body-text);
+    }
+    .accent-button {
+      background: var(--theme-accent);
+      color: var(--theme-accent-button-text);
+    }
+    .equation-input { width: 320px; }
+    .target-input { width: 80px; text-align: center; }
+    .rewrite-input { width: 250px; }
+    .editor-action { margin-top: 18px; }
+    .rewrite-actions { display: flex; gap: 10px; }
+    .rewrite-action { margin-top: 16px; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .theme-picker { position: relative; }
+    #theme-menu-button {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--theme-border);
+      background: var(--theme-transparent);
+      color: var(--theme-accent);
+      box-shadow: none;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+    #theme-menu-button:hover {
+      background: var(--theme-accent-wash);
+      box-shadow: 0 0 12px var(--theme-accent-glow);
+    }
+    #theme-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      z-index: 2100;
+      display: none;
+      min-width: 190px;
+      padding: 8px;
+      border: 1px solid var(--theme-border);
+      border-radius: 8px;
+      background: var(--theme-panel-background);
+      box-shadow: 0 12px 28px var(--theme-shadow-strong);
+    }
+    #theme-menu.open { display: flex; flex-direction: column; }
+    .theme-menu-heading {
+      padding: 6px 10px 8px;
+      color: var(--theme-muted-text);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .theme-option {
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-left: 2px solid var(--theme-transparent);
+      border-radius: 5px;
+      background: var(--theme-transparent);
+      color: var(--theme-body-text);
+      box-shadow: none;
+      text-align: left;
+      font-weight: 600;
+    }
+    .theme-option:hover,
+    .theme-option[aria-checked="true"] {
+      transform: none;
+      background: var(--theme-accent-wash);
+      color: var(--theme-accent);
+      box-shadow: none;
+    }
+    .theme-option[aria-checked="true"] {
+      border-left-color: var(--theme-accent);
+    }
+
+    #about-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--theme-accent);
+      border-radius: 50%;
+      background: var(--theme-transparent);
+      color: var(--theme-accent);
+      box-shadow: none;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    #about-btn:hover {
+      background: var(--theme-accent-wash);
+      box-shadow: 0 0 12px var(--theme-accent-glow);
+    }
+
+    #about-dialog {
+      width: min(420px, calc(100vw - 32px));
+      padding: 24px;
+      border: 1px solid var(--theme-accent);
+      border-radius: 12px;
+      background: var(--theme-about-background);
+      color: var(--theme-body-text);
+      box-shadow: 0 20px 50px var(--theme-shadow-strong);
+    }
+    #about-dialog::backdrop {
+      background: var(--theme-backdrop);
+      backdrop-filter: blur(3px);
+    }
+    #about-dialog h2 {
+      margin: 0 0 12px;
+      color: var(--theme-accent);
+      font-size: 1.2rem;
+    }
+    #about-dialog p {
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+    #about-close-btn {
+      background: var(--theme-transparent);
+      border: 1px solid var(--theme-border);
+      color: var(--theme-body-text);
+      box-shadow: none;
+    }
+
+    #workspace {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    #editor-panel, #rewrite-panel {
+      display: none;
+      background: var(--theme-panel-background);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--theme-border);
+      border-radius: 16px;
+      padding: 24px 32px;
+      box-shadow: 0 20px 50px var(--theme-shadow-strong);
+      align-items: center;
+      gap: 20px;
+      z-index: 30;
+      position: absolute;
+    }
+    #editor-panel.open { display: flex; }
+    
+    #rewrite-panel {
+      position: fixed;
+      border: 2px solid var(--theme-accent);
+      padding: 16px 24px;
+      z-index: 1000;
+      transform: translate(-50%, -100%);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      pointer-events: auto;
+    }
+    #rewrite-panel.open { display: flex; }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .input-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--theme-muted-text);
+      letter-spacing: 0.5px;
+    }
+    input[type="text"] {
+      background: var(--theme-control-background);
+      border: 1px solid var(--theme-border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: var(--theme-input-text);
+      font-size: 1.1rem;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--theme-accent); }
+
+    #target-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--theme-indicator-background);
+      border: 1px solid var(--theme-indicator-border);
+      padding: 8px 24px;
+      border-radius: var(--target-indicator-radius);
+      font-size: 1rem;
+      color: var(--theme-muted-text);
+      box-shadow: 0 4px 12px var(--theme-shadow-soft);
+    }
+    #target-indicator span {
+      color: var(--theme-accent);
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+
+    #equation-stage {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      padding: 40px 60px;
+      background: var(--theme-equation-background);
+      border-radius: var(--equation-stage-radius);
+      border: 1px solid var(--theme-subtle-border);
+      min-width: 700px;
+      min-height: 200px;
+      position: relative;
+      box-shadow: inset 0 0 40px var(--theme-shadow-inset), 0 20px 40px var(--theme-shadow-medium);
+    }
+
+    .equation-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 200px;
+      position: relative;
+      padding: 20px;
+      border-radius: 16px;
+      border: 2px dashed var(--theme-transparent);
+      transition: all 0.2s ease;
+    }
+
+    body.is-dragging-active .equation-side.target-available {
+      border-color: var(--theme-guide-border);
+      background: var(--theme-guide-background);
+    }
+
+    body.mode-add .equation-side.drag-over-entire { border-color: var(--theme-operation-add); background: var(--theme-operation-add-wash); }
+    body.mode-sub .equation-side.drag-over-entire { border-color: var(--theme-operation-sub); background: var(--theme-operation-sub-wash); }
+    body.mode-mul .equation-side.drag-over-entire { border-color: var(--theme-operation-multiply); background: var(--theme-operation-multiply-wash); }
+
+    .entire-label {
+      display: none;
+      position: absolute;
+      bottom: -30px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--theme-label-text);
+      pointer-events: none;
+    }
+    .equation-side.drag-over-entire .entire-label { display: block; }
+
+    .fraction-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 160px;
+      min-height: 56px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 2px dashed var(--theme-transparent);
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    body.is-dragging-active .fraction-slot.show-guide {
+      border-color: var(--theme-guide-border);
+      background: var(--theme-slot-background);
+    }
+
+    body.mode-add .fraction-slot.drag-over { border-color: var(--theme-operation-add); background: var(--theme-operation-add-hover); box-shadow: 0 0 16px var(--theme-operation-add-glow); }
+    body.mode-sub .fraction-slot.drag-over { border-color: var(--theme-operation-sub); background: var(--theme-operation-sub-hover); box-shadow: 0 0 16px var(--theme-operation-sub-glow); }
+    body.mode-mul .fraction-slot.drag-over { border-color: var(--theme-operation-multiply); background: var(--theme-operation-multiply-hover); box-shadow: 0 0 16px var(--theme-operation-multiply-glow); }
+
+    .slot-label {
+      display: none;
+      position: absolute;
+      top: -22px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--theme-label-text);
+      pointer-events: none;
+    }
+    .fraction-slot.drag-over .slot-label { display: block; }
+
+    .den-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .den-wrapper.hidden { display: none; }
+
+    .fraction-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--theme-fraction-bar);
+      border-radius: 2px;
+      margin: 8px 0;
+    }
+
+    .equals-glyph {
+      font-size: 3.5rem;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      color: var(--theme-equals-text);
+    }
+
+    .math-element {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      font-size: 2.5rem;
+      color: var(--theme-math-text);
+      cursor: grab;
+      padding: 6px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+      transition: all 0.15s ease;
+    }
+    .math-element:hover {
+      background: var(--theme-math-hover);
+      transform: scale(1.05);
+    }
+    .math-element.selected {
+      background: var(--theme-selection-background);
+      color: var(--theme-math-text);
+      box-shadow: 0 0 16px var(--theme-selection-glow);
+      transform: scale(1.05);
+    }
+    .math-element.is-identity { color: var(--theme-identity-text); }
+
+    .frac-inline {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      padding: 0 6px;
+      line-height: 1.1;
+      font-size: 0.9em;
+    }
+    .frac-num, .frac-den { display: block; font-size: 0.85em; }
+    .frac-line {
+      display: block;
+      width: 100%;
+      height: 2px;
+      background: var(--theme-fraction-line);
+      margin: 4px 0;
+      border-radius: 1px;
+    }
+
+    .slot-placeholder {
+      color: var(--theme-placeholder-text);
+      font-size: 1.2rem;
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      background: var(--theme-ghost-background);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--theme-ghost-border);
+      color: var(--theme-math-text);
+      padding: 12px 24px;
+      border-radius: 16px;
+      font-size: 2.2rem;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      box-shadow: 0 20px 40px var(--theme-shadow-strong);
+      display: none;
+      transform-origin: center center;
+      transition: transform 0.1s ease, background 0.2s;
+    }
+
+    .shake {
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-15px); }
+      40%, 80% { transform: translateX(15px); }
+    }
+
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #flash-overlay.celebrate {
+      background: var(--theme-celebration-flash);
+      opacity: 1;
+    }
+    #flash-overlay.error {
+      background: var(--theme-error-flash);
+      opacity: 1;
+      transition: opacity 0.1s ease;
+    }
+
+    #error-toast {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      max-width: 360px;
+      padding: 11px 14px;
+      border: 1px solid var(--theme-error-border);
+      border-radius: 8px;
+      background: var(--theme-error-background);
+      color: var(--theme-error-text);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      box-shadow: 0 10px 24px var(--theme-shadow-medium);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 1200;
+    }
+
+    #error-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #success-toast {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: min(440px, calc(100vw - 48px));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px;
+      border: 1px solid var(--theme-success-border);
+      border-radius: 8px;
+      background: var(--theme-success-background);
+      color: var(--theme-success-text);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      box-shadow: 0 10px 24px var(--theme-shadow-medium);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+      z-index: 1200;
+    }
+    #success-toast.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    #success-toast button {
+      flex: 0 0 auto;
+      padding: 2px 6px;
+      border: 0;
+      background: var(--theme-transparent);
+      box-shadow: none;
+      color: var(--theme-success-text);
+      font-size: 1rem;
+    }
+    #success-toast button:hover {
+      transform: none;
+      box-shadow: none;
+      color: var(--theme-button-text);
+    }
+
+    #toggle-editor-btn.is-flashing {
+      animation: edit-button-flash 0.7s ease-in-out infinite alternate;
+    }
+    .ghost-content { display: flex; align-items: center; gap: 14px; }
+    .ghost-operation-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--theme-transparent);
+      color: var(--theme-operation-icon-text);
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 1.8rem;
+      box-shadow: 0 4px 12px var(--theme-shadow-medium);
+    }
+    .ghost-operation-icon.is-multiply { background: var(--theme-operation-multiply); }
+    .ghost-operation-icon.is-add { background: var(--theme-operation-add); }
+    .ghost-operation-icon.is-subtract { background: var(--theme-operation-sub); }
+    .ghost-operation-icon.is-unknown { color: var(--theme-body-text); }
+    @keyframes edit-button-flash {
+      from { box-shadow: 0 0 6px var(--theme-success-glow-soft); }
+      to { box-shadow: 0 0 22px var(--theme-success-glow); filter: brightness(1.3); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #toggle-editor-btn.is-flashing { animation: none; outline: 2px solid var(--theme-operation-multiply); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="title">EQLudus</div>
+      <button id="about-btn" type="button" aria-label="About this tool" title="About this tool">?</button>
+    </div>
+    <div class="controls-hint" id="controls-hint" aria-label="Equation controls"></div>
+    <div class="header-actions">
+      <button id="toggle-editor-btn">New/Edit Equation</button>
+      <div class="theme-picker">
+        <button id="theme-menu-button" type="button" aria-label="Choose theme" title="Choose theme" aria-haspopup="menu" aria-expanded="false">☰</button>
+        <div id="theme-menu" role="menu" aria-label="Choose a theme">
+          <span class="theme-menu-heading">Themes</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About</h2>
+    <p>EQLudus is an visual interactive equation sandbox. I created this tool to help introduce students to equations and gives them the freedom to interact and get instant feedback, turning solving for variable into a puzzle and building the students intuition and speed. Currently only supports first-order equations. By Milad Wassouf. For updates visit https://github.com/Mil-Was/EQLudus</p>
+    <button id="about-close-btn" type="button">Close</button>
+  </dialog>
+
+  <div id="workspace">
+    <!-- Equation Setup Modal -->
+    <div id="editor-panel">
+      <div class="input-group">
+        <label for="eq-input">Equation (Supports \frac{}{})</label>
+        <input type="text" id="eq-input" class="equation-input" value="3 = 4/x">
+      </div>
+      <div class="input-group">
+        <label for="solve-input">Solve For</label>
+        <input type="text" id="solve-input" class="target-input" value="x">
+      </div>
+      <button id="apply-btn" class="editor-action">Load Sandbox</button>
+      <button id="close-btn" class="editor-action secondary-button">Close</button>
+      <button id="random-btn" class="editor-action accent-button">Random</button>
+    </div>
+
+    <!-- Mini Floating Rewrite Element Modal (Triggered by 'R') -->
+    <div id="rewrite-panel">
+      <div class="input-group">
+        <label for="rewrite-input">Rewrite Selected Element</label>
+        <input type="text" id="rewrite-input" class="rewrite-input">
+      </div>
+      <div class="rewrite-actions">
+        <button id="rewrite-confirm-btn" class="rewrite-action">Confirm</button>
+        <button id="rewrite-cancel-btn" class="rewrite-action secondary-button">Cancel</button>
+      </div>
+    </div>
+
+    <div id="target-indicator">Target Variable: <span><span id="target-var">x</span></span></div>
+
+    <!-- Interactive Math Stage -->
+    <div id="equation-stage">
+      <div class="equation-side" id="lhs-side" data-side="lhs">
+        <span class="entire-label">Apply to Entire Left Side</span>
+        <div class="fraction-slot" id="lhs-num" data-side="lhs" data-slot="num">
+          <span class="slot-label">Drop in Numerator</span>
+        </div>
+        <div class="den-wrapper" id="lhs-den-wrap">
+          <div class="fraction-bar"></div>
+          <div class="fraction-slot" id="lhs-den" data-side="lhs" data-slot="den">
+            <span class="slot-label">Drop in Denominator</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="equals-glyph">=</div>
+
+      <div class="equation-side" id="rhs-side" data-side="rhs">
+        <span class="entire-label">Apply to Entire Right Side</span>
+        <div class="fraction-slot" id="rhs-num" data-side="rhs" data-slot="num">
+          <span class="slot-label">Drop in Numerator</span>
+        </div>
+        <div class="den-wrapper" id="rhs-den-wrap">
+          <div class="fraction-bar"></div>
+          <div class="fraction-slot" id="rhs-den" data-side="rhs" data-slot="den">
+            <span class="slot-label">Drop in Denominator (Divide)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="drag-ghost"></div>
+  <div id="flash-overlay"></div>
+  <div id="error-toast" role="status" aria-live="polite"></div>
+  <div id="success-toast" role="status" aria-live="polite">
+    <span id="success-message"></span>
+    <button id="dismiss-success-btn" type="button" aria-label="Dismiss message">×</button>
+  </div>
+
+  <script>
+    const THEME_REGISTRY = {
+      midnight: {
+        surfaces: {
+          '--theme-page-background': 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #2e1065 100%)',
+          '--theme-header-background': 'rgba(19, 29, 46, 0.8)',
+          '--theme-tooltip-background': 'rgba(15, 23, 42, 0.98)',
+          '--theme-control-background': 'rgba(0, 0, 0, 0.3)',
+          '--theme-panel-background': 'rgba(19, 29, 46, 0.95)',
+          '--theme-about-background': 'rgba(19, 29, 46, 0.98)',
+          '--theme-backdrop': 'rgba(0, 0, 0, 0.65)',
+          '--theme-indicator-background': 'rgba(255, 255, 255, 0.03)',
+          '--theme-equation-background': 'rgba(0, 0, 0, 0.2)',
+          '--theme-guide-background': 'rgba(255, 255, 255, 0.02)',
+          '--theme-slot-background': 'rgba(88, 28, 135, 0.5)',
+          '--theme-math-hover': 'rgba(255, 255, 255, 0.1)',
+          '--theme-ghost-background': 'rgba(15, 23, 42, 0.95)',
+          '--theme-error-background': 'rgba(69, 10, 10, 0.94)',
+          '--theme-success-background': 'rgba(6, 40, 35, 0.97)',
+          '--theme-accent-wash': 'rgba(56, 189, 248, 0.12)',
+          '--theme-operation-add-wash': 'rgba(59, 130, 246, 0.1)',
+          '--theme-operation-sub-wash': 'rgba(239, 68, 68, 0.1)',
+          '--theme-operation-multiply-wash': 'rgba(16, 185, 129, 0.1)',
+          '--theme-operation-add-hover': 'rgba(59, 130, 246, 0.2)',
+          '--theme-operation-sub-hover': 'rgba(239, 68, 68, 0.2)',
+          '--theme-operation-multiply-hover': 'rgba(16, 185, 129, 0.2)',
+          '--theme-celebration-flash': 'radial-gradient(circle, rgba(16, 185, 129, 0.3) 0%, transparent 70%)',
+          '--theme-error-flash': 'radial-gradient(circle, rgba(239, 68, 68, 0.15) 0%, transparent 70%)'
+        },
+        text: {
+          '--theme-body-text': '#f8fafc',
+          '--theme-muted-text': '#d8b4fe',
+          '--theme-accent': '#38bdf8',
+          '--theme-button-text': '#ffffff',
+          '--theme-accent-button-text': '#0f172a',
+          '--theme-input-text': '#ffffff',
+          '--theme-label-text': '#ffffff',
+          '--theme-math-text': '#ffffff',
+          '--theme-equals-text': 'rgba(255, 255, 255, 0.2)',
+          '--theme-identity-text': '#475569',
+          '--theme-placeholder-text': 'rgba(255, 255, 255, 0.15)',
+          '--theme-operation-icon-text': '#ffffff',
+          '--theme-error-text': '#fecaca',
+          '--theme-success-text': '#d1fae5'
+        },
+        borders: {
+          '--theme-border': '#5b21b6',
+          '--theme-subtle-border': 'rgba(255, 255, 255, 0.05)',
+          '--theme-indicator-border': 'rgba(255, 255, 255, 0.1)',
+          '--theme-guide-border': 'rgba(255, 255, 255, 0.1)',
+          '--theme-ghost-border': 'rgba(255, 255, 255, 0.1)',
+          '--theme-error-border': 'rgba(239, 68, 68, 0.75)',
+          '--theme-success-border': 'rgba(16, 185, 129, 0.8)',
+          '--theme-transparent': 'transparent'
+        },
+        operations: {
+          '--theme-operation-add': '#3b82f6',
+          '--theme-operation-sub': '#ef4444',
+          '--theme-operation-multiply': '#10b981',
+          '--theme-operation-add-glow': 'rgba(59, 130, 246, 0.3)',
+          '--theme-operation-sub-glow': 'rgba(239, 68, 68, 0.3)',
+          '--theme-operation-multiply-glow': 'rgba(16, 185, 129, 0.3)'
+        },
+        effects: {
+          '--theme-accent-glow': 'rgba(56, 189, 248, 0.4)',
+          '--theme-shadow-soft': 'rgba(0, 0, 0, 0.2)',
+          '--theme-shadow-medium': 'rgba(0, 0, 0, 0.4)',
+          '--theme-shadow-strong': 'rgba(0, 0, 0, 0.7)',
+          '--theme-shadow-inset': 'rgba(0, 0, 0, 0.3)',
+          '--theme-button-shadow': 'rgba(99, 102, 241, 0.4)',
+          '--theme-button-shadow-hover': 'rgba(99, 102, 241, 0.6)',
+          '--theme-selection-glow': 'rgba(99, 102, 241, 0.6)',
+          '--theme-success-glow-soft': 'rgba(16, 185, 129, 0.5)',
+          '--theme-success-glow': 'rgba(16, 185, 129, 1)'
+        },
+        controls: {
+          '--theme-button-background': '#d946ef',
+          '--theme-selection-background': '#d946ef',
+          '--theme-fraction-bar': '#a855f7',
+          '--theme-fraction-line': '#ffffff'
+        }
+      },
+      chalkboard: {
+        surfaces: {
+          '--theme-page-background': 'linear-gradient(135deg, #16211f 0%, #1b302c 55%, #23433b 100%)',
+          '--theme-header-background': 'rgba(15, 32, 29, 0.9)',
+          '--theme-panel-background': 'rgba(18, 38, 34, 0.97)',
+          '--theme-about-background': 'rgba(18, 38, 34, 0.97)',
+          '--theme-tooltip-background': 'rgba(13, 30, 27, 0.98)',
+          '--theme-slot-background': 'rgba(46, 94, 72, 0.48)',
+          '--theme-accent-wash': 'rgba(245, 196, 81, 0.14)',
+          '--theme-celebration-flash': 'radial-gradient(circle, rgba(245, 196, 81, 0.28) 0%, transparent 70%)'
+        },
+        text: {
+          '--theme-muted-text': '#c5d6c6',
+          '--theme-accent': '#f5c451',
+          '--theme-equals-text': 'rgba(221, 239, 220, 0.24)',
+          '--theme-identity-text': '#98aa9b'
+        },
+        borders: {
+          '--theme-border': '#557c63',
+          '--theme-subtle-border': 'rgba(221, 239, 220, 0.08)'
+        },
+        controls: {
+          '--theme-button-background': '#c47b48',
+          '--theme-selection-background': '#c47b48',
+          '--theme-fraction-bar': '#f5c451'
+        },
+        effects: {
+          '--theme-accent-glow': 'rgba(245, 196, 81, 0.38)',
+          '--theme-button-shadow': 'rgba(196, 123, 72, 0.35)',
+          '--theme-button-shadow-hover': 'rgba(196, 123, 72, 0.58)',
+          '--theme-selection-glow': 'rgba(196, 123, 72, 0.55)'
+        }
+      },
+      ocean: {
+        surfaces: {
+          '--theme-page-background': 'linear-gradient(135deg, #102634 0%, #123a4a 55%, #155260 100%)',
+          '--theme-header-background': 'rgba(12, 34, 47, 0.88)',
+          '--theme-tooltip-background': 'rgba(11, 34, 46, 0.98)',
+          '--theme-panel-background': 'rgba(15, 44, 56, 0.96)',
+          '--theme-about-background': 'rgba(15, 44, 56, 0.98)',
+          '--theme-slot-background': 'rgba(28, 110, 125, 0.35)',
+          '--theme-accent-wash': 'rgba(99, 213, 196, 0.13)',
+          '--theme-celebration-flash': 'radial-gradient(circle, rgba(99, 213, 196, 0.3) 0%, transparent 70%)'
+        },
+        text: {
+          '--theme-body-text': '#e8f4f3',
+          '--theme-muted-text': '#b3d0d1',
+          '--theme-accent': '#63d5c4',
+          '--theme-accent-button-text': '#102f38',
+          '--theme-equals-text': 'rgba(232, 244, 243, 0.22)',
+          '--theme-identity-text': '#78989e'
+        },
+        borders: {
+          '--theme-border': '#2d7280',
+          '--theme-subtle-border': 'rgba(210, 239, 238, 0.08)',
+          '--theme-guide-border': 'rgba(210, 239, 238, 0.18)'
+        },
+        operations: {
+          '--theme-operation-add': '#398bc5',
+          '--theme-operation-sub': '#dd625b',
+          '--theme-operation-multiply': '#22a982',
+          '--theme-operation-add-wash': 'rgba(57, 139, 197, 0.13)',
+          '--theme-operation-sub-wash': 'rgba(221, 98, 91, 0.13)',
+          '--theme-operation-multiply-wash': 'rgba(34, 169, 130, 0.13)',
+          '--theme-operation-add-hover': 'rgba(57, 139, 197, 0.24)',
+          '--theme-operation-sub-hover': 'rgba(221, 98, 91, 0.24)',
+          '--theme-operation-multiply-hover': 'rgba(34, 169, 130, 0.24)',
+          '--theme-operation-add-glow': 'rgba(57, 139, 197, 0.3)',
+          '--theme-operation-sub-glow': 'rgba(221, 98, 91, 0.3)',
+          '--theme-operation-multiply-glow': 'rgba(34, 169, 130, 0.3)'
+        },
+        effects: {
+          '--theme-accent-glow': 'rgba(99, 213, 196, 0.38)',
+          '--theme-button-shadow': 'rgba(34, 169, 130, 0.35)',
+          '--theme-button-shadow-hover': 'rgba(34, 169, 130, 0.58)',
+          '--theme-selection-glow': 'rgba(34, 169, 130, 0.55)'
+        },
+        controls: {
+          '--theme-button-background': '#168a80',
+          '--theme-selection-background': '#168a80',
+          '--theme-fraction-bar': '#36b7ae'
+        }
+      },
+      paper: {
+        surfaces: {
+          '--theme-page-background': 'linear-gradient(135deg, #eaf1ed 0%, #f5f7f2 54%, #e4eee8 100%)',
+          '--theme-header-background': 'rgba(250, 253, 250, 0.9)',
+          '--theme-tooltip-background': 'rgba(255, 255, 255, 0.98)',
+          '--theme-control-background': 'rgba(29, 59, 52, 0.07)',
+          '--theme-panel-background': 'rgba(255, 255, 255, 0.97)',
+          '--theme-about-background': 'rgba(255, 255, 255, 0.99)',
+          '--theme-backdrop': 'rgba(20, 42, 37, 0.42)',
+          '--theme-indicator-background': 'rgba(255, 255, 255, 0.56)',
+          '--theme-equation-background': 'rgba(31, 74, 63, 0.045)',
+          '--theme-guide-background': 'rgba(255, 255, 255, 0.45)',
+          '--theme-slot-background': 'rgba(35, 122, 102, 0.1)',
+          '--theme-math-hover': 'rgba(35, 122, 102, 0.09)',
+          '--theme-ghost-background': 'rgba(255, 255, 255, 0.97)',
+          '--theme-error-background': 'rgba(255, 241, 240, 0.98)',
+          '--theme-success-background': 'rgba(231, 247, 238, 0.98)',
+          '--theme-accent-wash': 'rgba(8, 127, 110, 0.1)',
+          '--theme-celebration-flash': 'radial-gradient(circle, rgba(30, 153, 101, 0.22) 0%, transparent 70%)',
+          '--theme-error-flash': 'radial-gradient(circle, rgba(201, 69, 69, 0.13) 0%, transparent 70%)'
+        },
+        text: {
+          '--theme-body-text': '#1e302d',
+          '--theme-muted-text': '#536b65',
+          '--theme-accent': '#087f6e',
+          '--theme-button-text': '#ffffff',
+          '--theme-accent-button-text': '#ffffff',
+          '--theme-input-text': '#1e302d',
+          '--theme-label-text': '#435a54',
+          '--theme-math-text': '#243b36',
+          '--theme-equals-text': 'rgba(36, 59, 54, 0.28)',
+          '--theme-identity-text': '#81948f',
+          '--theme-placeholder-text': 'rgba(36, 59, 54, 0.42)',
+          '--theme-operation-icon-text': '#ffffff',
+          '--theme-error-text': '#9b3434',
+          '--theme-success-text': '#17613e'
+        },
+        borders: {
+          '--theme-border': '#9aafa8',
+          '--theme-subtle-border': 'rgba(32, 75, 64, 0.14)',
+          '--theme-indicator-border': 'rgba(32, 75, 64, 0.18)',
+          '--theme-guide-border': 'rgba(32, 75, 64, 0.2)',
+          '--theme-ghost-border': 'rgba(32, 75, 64, 0.16)',
+          '--theme-error-border': 'rgba(201, 69, 69, 0.55)',
+          '--theme-success-border': 'rgba(30, 129, 79, 0.55)'
+        },
+        operations: {
+          '--theme-operation-add': '#327ab5',
+          '--theme-operation-sub': '#c94d4d',
+          '--theme-operation-multiply': '#21855e',
+          '--theme-operation-add-wash': 'rgba(50, 122, 181, 0.1)',
+          '--theme-operation-sub-wash': 'rgba(201, 77, 77, 0.1)',
+          '--theme-operation-multiply-wash': 'rgba(33, 133, 94, 0.1)',
+          '--theme-operation-add-hover': 'rgba(50, 122, 181, 0.18)',
+          '--theme-operation-sub-hover': 'rgba(201, 77, 77, 0.18)',
+          '--theme-operation-multiply-hover': 'rgba(33, 133, 94, 0.18)',
+          '--theme-operation-add-glow': 'rgba(50, 122, 181, 0.22)',
+          '--theme-operation-sub-glow': 'rgba(201, 77, 77, 0.22)',
+          '--theme-operation-multiply-glow': 'rgba(33, 133, 94, 0.22)'
+        },
+        effects: {
+          '--theme-accent-glow': 'rgba(8, 127, 110, 0.24)',
+          '--theme-shadow-soft': 'rgba(20, 48, 41, 0.1)',
+          '--theme-shadow-medium': 'rgba(20, 48, 41, 0.18)',
+          '--theme-shadow-strong': 'rgba(20, 48, 41, 0.32)',
+          '--theme-shadow-inset': 'rgba(20, 48, 41, 0.1)',
+          '--theme-button-shadow': 'rgba(8, 127, 110, 0.22)',
+          '--theme-button-shadow-hover': 'rgba(8, 127, 110, 0.38)',
+          '--theme-selection-glow': 'rgba(8, 127, 110, 0.3)',
+          '--theme-success-glow-soft': 'rgba(30, 129, 79, 0.28)',
+          '--theme-success-glow': 'rgba(30, 129, 79, 0.58)'
+        },
+        controls: {
+          '--theme-button-background': '#087f6e',
+          '--theme-selection-background': '#168b75',
+          '--theme-fraction-bar': '#168b75',
+          '--theme-fraction-line': '#243b36'
+        }
+      },
+      apple: {
+        surfaces: {
+          '--theme-page-background': '#f5f5f7',
+          '--theme-header-background': 'rgba(255, 255, 255, 0.88)',
+          '--theme-tooltip-background': 'rgba(255, 255, 255, 0.98)',
+          '--theme-control-background': '#f5f5f7',
+          '--theme-panel-background': 'rgba(255, 255, 255, 0.97)',
+          '--theme-about-background': '#ffffff',
+          '--theme-backdrop': 'rgba(0, 0, 0, 0.35)',
+          '--theme-indicator-background': '#ffffff',
+          '--theme-equation-background': '#ffffff',
+          '--theme-guide-background': 'rgba(0, 113, 227, 0.03)',
+          '--theme-slot-background': 'rgba(0, 113, 227, 0.07)',
+          '--theme-math-hover': 'rgba(0, 0, 0, 0.05)',
+          '--theme-ghost-background': 'rgba(255, 255, 255, 0.98)',
+          '--theme-error-background': 'rgba(255, 245, 244, 0.98)',
+          '--theme-success-background': 'rgba(240, 250, 243, 0.98)',
+          '--theme-accent-wash': 'rgba(0, 113, 227, 0.08)',
+          '--theme-operation-add-wash': 'rgba(0, 113, 227, 0.08)',
+          '--theme-operation-sub-wash': 'rgba(255, 59, 48, 0.08)',
+          '--theme-operation-multiply-wash': 'rgba(52, 199, 89, 0.08)',
+          '--theme-operation-add-hover': 'rgba(0, 113, 227, 0.16)',
+          '--theme-operation-sub-hover': 'rgba(255, 59, 48, 0.16)',
+          '--theme-operation-multiply-hover': 'rgba(52, 199, 89, 0.16)',
+          '--theme-celebration-flash': 'radial-gradient(circle, rgba(52, 199, 89, 0.18) 0%, transparent 70%)',
+          '--theme-error-flash': 'radial-gradient(circle, rgba(255, 59, 48, 0.1) 0%, transparent 70%)'
+        },
+        text: {
+          '--theme-body-text': '#1d1d1f',
+          '--theme-muted-text': '#6e6e73',
+          '--theme-accent': '#0071e3',
+          '--theme-button-text': '#ffffff',
+          '--theme-accent-button-text': '#ffffff',
+          '--theme-input-text': '#1d1d1f',
+          '--theme-label-text': '#424245',
+          '--theme-math-text': '#1d1d1f',
+          '--theme-equals-text': '#86868b',
+          '--theme-identity-text': '#86868b',
+          '--theme-placeholder-text': '#c7c7cc',
+          '--theme-operation-icon-text': '#ffffff',
+          '--theme-error-text': '#b42318',
+          '--theme-success-text': '#216e39'
+        },
+        borders: {
+          '--theme-border': '#d2d2d7',
+          '--theme-subtle-border': 'rgba(0, 0, 0, 0.08)',
+          '--theme-indicator-border': '#e5e5ea',
+          '--theme-guide-border': 'rgba(0, 113, 227, 0.24)',
+          '--theme-ghost-border': '#d2d2d7',
+          '--theme-error-border': 'rgba(255, 59, 48, 0.45)',
+          '--theme-success-border': 'rgba(52, 199, 89, 0.45)'
+        },
+        operations: {
+          '--theme-operation-add': '#0071e3',
+          '--theme-operation-sub': '#ff3b30',
+          '--theme-operation-multiply': '#34c759',
+          '--theme-operation-add-glow': 'rgba(0, 113, 227, 0.2)',
+          '--theme-operation-sub-glow': 'rgba(255, 59, 48, 0.2)',
+          '--theme-operation-multiply-glow': 'rgba(52, 199, 89, 0.2)'
+        },
+        effects: {
+          '--theme-accent-glow': 'rgba(0, 113, 227, 0.18)',
+          '--theme-shadow-soft': 'rgba(0, 0, 0, 0.05)',
+          '--theme-shadow-medium': 'rgba(0, 0, 0, 0.1)',
+          '--theme-shadow-strong': 'rgba(0, 0, 0, 0.16)',
+          '--theme-shadow-inset': 'rgba(0, 0, 0, 0.025)',
+          '--theme-button-shadow': 'rgba(0, 113, 227, 0.18)',
+          '--theme-button-shadow-hover': 'rgba(0, 113, 227, 0.28)',
+          '--theme-selection-glow': 'rgba(0, 113, 227, 0.22)',
+          '--theme-success-glow-soft': 'rgba(52, 199, 89, 0.25)',
+          '--theme-success-glow': 'rgba(52, 199, 89, 0.55)'
+        },
+        controls: {
+          '--theme-button-background': '#0071e3',
+          '--theme-selection-background': '#0071e3',
+          '--theme-fraction-bar': '#1d1d1f',
+          '--theme-fraction-line': '#1d1d1f'
+        }
+      }
+    };
+
+    const THEME_LABELS = {
+      midnight: 'Midnight',
+      chalkboard: 'Chalkboard',
+      ocean: 'Ocean Glass',
+      paper: 'Paper & Ink',
+      apple: 'Apple'
+    };
+
+    function renderThemeMenu() {
+      const menu = document.getElementById('theme-menu');
+      Object.keys(THEME_REGISTRY).forEach(themeName => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'theme-option';
+        option.setAttribute('role', 'menuitemradio');
+        option.setAttribute('aria-checked', 'false');
+        option.dataset.themeName = themeName;
+        option.textContent = THEME_LABELS[themeName] || themeName;
+        option.addEventListener('click', () => {
+          setEquationTheme(themeName);
+          closeThemeMenu();
+        });
+        menu.appendChild(option);
+      });
+    }
+
+    const themeMenu = document.getElementById('theme-menu');
+    const themeMenuButton = document.getElementById('theme-menu-button');
+    const themePicker = document.querySelector('.theme-picker');
+
+    function closeThemeMenu() {
+      themeMenu.classList.remove('open');
+      themeMenuButton.setAttribute('aria-expanded', 'false');
+    }
+
+    themeMenuButton.addEventListener('click', () => {
+      const isOpen = themeMenu.classList.toggle('open');
+      themeMenuButton.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) {
+        const selectedOption = themeMenu.querySelector('[aria-checked="true"]');
+        if (selectedOption) selectedOption.focus();
+      }
+    });
+
+    document.addEventListener('pointerdown', event => {
+      if (!themePicker.contains(event.target)) closeThemeMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && themeMenu.classList.contains('open')) {
+        closeThemeMenu();
+        themeMenuButton.focus();
+      }
+    });
+
+    function setEquationTheme(themeName) {
+      const selectedTheme = THEME_REGISTRY[themeName];
+      if (!selectedTheme) return false;
+      Object.values(THEME_REGISTRY.midnight).forEach(group => {
+        Object.entries(group).forEach(([property, value]) => {
+          document.documentElement.style.setProperty(property, value);
+        });
+      });
+      Object.values(selectedTheme).forEach(group => {
+        Object.entries(group).forEach(([property, value]) => {
+          document.documentElement.style.setProperty(property, value);
+        });
+      });
+      document.documentElement.dataset.theme = themeName;
+      themeMenu.querySelectorAll('.theme-option').forEach(option => {
+        option.setAttribute('aria-checked', String(option.dataset.themeName === themeName));
+      });
+      return true;
+    }
+
+    window.setEquationTheme = setEquationTheme;
+    renderThemeMenu();
+    setEquationTheme('apple');
+
+    /* =====================================================================
+       PROJECT MAP
+       =====================================================================
+       1. AUDIO ENGINE              Success, error, and completion sounds
+       2. AST & INPUT PARSING       Equation data model and LaTeX/slash parsing
+       3. DOM RENDERING             Converting the equation AST into HTML
+       4. VALIDATION / SOLVING      Numerical evaluation and equivalence checks
+       5. DRAG & DROP               Pointer interactions and algebraic moves
+       6. HOTKEYS                   Keyboard shortcuts for the same actions
+       7. EQUATION TRANSFORMS       Simplify, expand, combine, rewrite, parentheses
+       8. SOLVED-STATE CHECK        Detect when the target variable is isolated
+       9. UI INPUTS & STARTUP       Equation editor and initial page setup
+
+       Core data model:
+       - equation.lhs / equation.rhs contain { num, den } slot objects.
+       - num and den arrays hold AST nodes: scalar, group, or fraction_inline.
+       - addOp controls + / -; isFactor controls multiplication chains.
+       ===================================================================== */
+
+    /* =====================================================================
+       1. AUDIO ENGINE
+       - Provides lightweight browser-audio feedback for accepted/rejected moves.
+       ===================================================================== */
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+      if (type === 'pling') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.setValueAtTime(587.33, now); // D5
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'celebration') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.3, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.5);
+        });
+      } else if (type === 'error') {
+        // Softer, less jarring error sound
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.15);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    }
+
+    /* =====================================================================
+       2. AST (DATA STRUCTURES & PARSING)
+       ===================================================================== */
+    // The variable whose isolation indicates that the equation is solved.
+    let targetVar = 'x';
+    let targetWasSolved = false;
+
+    // Selection, dragging, and pointer state are kept outside the equation AST.
+    let selectedIds = new Set();
+    let isDragging = false;
+    let dragPayload = null;
+    let pointerPos = { x: 0, y: 0 };
+
+    // The live equation is an object containing numerator and denominator arrays.
+    let equation = {
+      lhs: { num: [], den: [] },
+      rhs: { num: [], den: [] }
+    };
+
+    function createScalar(text, addOp = '+', mulOp = '*', isFactor = false, isIdentity = false) {
+      return { id: 'el_' + Math.random().toString(36).substring(2, 9), type: 'scalar', text: text.toString(), addOp, mulOp, isFactor, isIdentity };
+    }
+    function createGroup(children, addOp = '+', mulOp = '*', isFactor = false) {
+      return { id: 'grp_' + Math.random().toString(36).substring(2, 9), type: 'group', children, addOp, mulOp, isFactor, isIdentity: false };
+    }
+    function createFractionToken(numChildren, denChildren, addOp = '+', mulOp = '*', isFactor = false) {
+      return { id: 'frac_' + Math.random().toString(36).substring(2, 9), type: 'fraction_inline', numChildren, denChildren, addOp, mulOp, isFactor, isIdentity: false };
+    }
+
+    function extractBraced(str, startIdx) {
+      let idx = startIdx;
+      while (idx < str.length && str[idx] === ' ') idx++;
+      if (str[idx] !== '{') return null;
+      let depth = 0, contentStart = idx + 1;
+      for (let i = idx; i < str.length; i++) {
+        if (str[i] === '{') depth++;
+        else if (str[i] === '}') {
+          depth--;
+          if (depth === 0) return { content: str.substring(contentStart, i), nextIdx: i + 1 };
+        }
+      }
+      return null;
+    }
+
+    function parseSideTokens(str) {
+      if (!str || !str.trim()) return [];
+      let s = str.replace(/\\left|\\right/g, '').replace(/\\cdot/g, ' * ').replace(/\\times/g, ' * ').trim();
+      s = s.replace(/([0-9a-zA-Z]+)\s*\(/g, '$1 * (').replace(/\)\s*\(/g, ') * (').replace(/\)\s*([0-9a-zA-Z]+)/g, ') * $1');
+
+      const rawTokens = [];
+      let i = 0;
+      while (i < s.length) {
+        while (i < s.length && s[i] === ' ') i++;
+        if (i >= s.length) break;
+        let addOp = '+', isFactor = false;
+
+        if (s[i] === '+' || s[i] === '-') { addOp = s[i]; i++; while (i < s.length && s[i] === ' ') i++; }
+        else if (s[i] === '*') { isFactor = true; i++; while (i < s.length && s[i] === ' ') i++; }
+
+        if (s.startsWith('\\frac', i)) {
+          let b1 = extractBraced(s, i + 5);
+          if (b1) {
+            let b2 = extractBraced(s, b1.nextIdx);
+            if (b2) {
+              rawTokens.push(createFractionToken(parseSideTokens(b1.content), parseSideTokens(b2.content), addOp, '*', isFactor));
+              i = b2.nextIdx; continue;
+            }
+          }
+        }
+
+        if (s[i] === '(') {
+          let depth = 1, start = i + 1; i++;
+          while (i < s.length && depth > 0) { if (s[i] === '(') depth++; else if (s[i] === ')') depth--; i++; }
+          rawTokens.push(createGroup(parseSideTokens(s.substring(start, i - 1)), addOp, '*', isFactor));
+        } else {
+          let start = i;
+          while (i < s.length && !['+', '-', '*', '/', '(', ')', ' '].includes(s[i])) i++;
+          let token = s.substring(start, i).trim();
+          if (token) rawTokens.push(createScalar(token, addOp, '*', isFactor, false));
+          else if (s[i] === '/') { rawTokens.push({ type: 'slash_op' }); i++; }
+        }
+      }
+
+      const items = [];
+      for (let j = 0; j < rawTokens.length; j++) {
+        if (rawTokens[j].type === 'slash_op') {
+          if (items.length > 0 && j + 1 < rawTokens.length) {
+            const prev = items.pop(), next = rawTokens[++j];
+            const nC = prev.type === 'group' ? prev.children : [prev];
+            const dC = next.type === 'group' ? next.children : [next];
+            nC[0].addOp = '+'; nC[0].isFactor = false; dC[0].addOp = '+'; dC[0].isFactor = false;
+            items.push(createFractionToken(nC, dC, prev.addOp, prev.mulOp, prev.isFactor));
+          }
+        } else items.push(rawTokens[j]);
+      }
+      return items;
+    }
+
+    function setupEquation(latexStr, target) {
+      targetVar = (target || 'x').trim();
+      targetWasSolved = false;
+      dismissSuccessMessage();
+      document.getElementById('target-var').innerText = targetVar;
+      const sides = latexStr.split('=');
+      const parseSide = (str) => {
+        let s = str.trim();
+        if (s.startsWith('\\frac')) {
+          let b1 = extractBraced(s, 5);
+          if (b1) {
+            let b2 = extractBraced(s, b1.nextIdx);
+            if (b2 && s.substring(b2.nextIdx).trim().length === 0) {
+              return { num: parseSideTokens(b1.content), den: parseSideTokens(b2.content) };
+            }
+          }
+        }
+        return { num: parseSideTokens(s), den: [] };
+      };
+      equation.lhs = parseSide(sides[0] || '0');
+      equation.rhs = parseSide(sides[1] || '0');
+      selectedIds.clear();
+      render();
+    }
+
+    /* =====================================================================
+       DOM RENDERING
+       ===================================================================== */
+    const slots = {
+      'lhs-num': document.getElementById('lhs-num'), 'lhs-den': document.getElementById('lhs-den'),
+      'rhs-num': document.getElementById('rhs-num'), 'rhs-den': document.getElementById('rhs-den')
+    };
+    const sidePanels = { lhs: document.getElementById('lhs-side'), rhs: document.getElementById('rhs-side') };
+    const denWrappers = { lhs: document.getElementById('lhs-den-wrap'), rhs: document.getElementById('rhs-den-wrap') };
+    const ghostEl = document.getElementById('drag-ghost');
+    const rewritePanel = document.getElementById('rewrite-panel');
+    const rewriteInput = document.getElementById('rewrite-input');
+
+    function formatElementHTML(item, idx, total, isDen = false) {
+      let coreHTML = '';
+      if (item.type === 'fraction_inline') {
+        const nI = item.numChildren.map((c, i) => formatElementHTML(c, i, item.numChildren.length, false)).join(' ');
+        const dI = item.denChildren.map((c, i) => formatElementHTML(c, i, item.denChildren.length, true)).join(' ');
+        coreHTML = `<span class="frac-inline"><span class="frac-num">${nI}</span><span class="frac-line"></span><span class="frac-den">${dI}</span></span>`;
+      } else if (item.type === 'group') {
+        coreHTML = `(${item.children.map((c, i) => formatElementHTML(c, i, item.children.length, false)).join(' ')})`;
+      } else coreHTML = item.text;
+
+      if (item.isFactor) return `&middot; ${coreHTML}`; // Division styling removed
+      if (item.addOp === '-') return (idx === 0) ? `-${coreHTML}` : `- ${coreHTML}`;
+      return (idx === 0) ? coreHTML : `+ ${coreHTML}`;
+    }
+
+    function renderSlot(container, items, isDen) {
+      const label = container.querySelector('.slot-label');
+      container.innerHTML = '';
+      if (label) container.appendChild(label);
+
+      if (!items || items.length === 0) {
+        const ph = document.createElement('span');
+        ph.className = 'slot-placeholder';
+        ph.innerText = isDen ? '1' : '0';
+        container.appendChild(ph);
+        return;
+      }
+      items.forEach((item, idx) => {
+        const span = document.createElement('span');
+        span.className = `math-element ${selectedIds.has(item.id) ? 'selected' : ''} ${item.isIdentity ? 'is-identity' : ''}`;
+        span.innerHTML = formatElementHTML(item, idx, items.length, isDen);
+        span.dataset.id = item.id;
+        span.onpointerdown = (e) => onPointerDown(e, item, container.dataset.side, container.dataset.slot);
+        container.appendChild(span);
+      });
+    }
+
+    function render() {
+      renderSlot(slots['lhs-num'], equation.lhs.num, false);
+      renderSlot(slots['lhs-den'], equation.lhs.den, true);
+      renderSlot(slots['rhs-num'], equation.rhs.num, false);
+      renderSlot(slots['rhs-den'], equation.rhs.den, true);
+
+      ['lhs', 'rhs'].forEach(side => {
+        const denRelevant = equation[side].den && equation[side].den.length > 0 && !(equation[side].den.length === 1 && equation[side].den[0].text === '1' && equation[side].den[0].addOp === '+' && !equation[side].den[0].isFactor);
+        if (denRelevant || isDragging) {
+          denWrappers[side].classList.remove('hidden');
+          slots[`${side}-den`].classList.add('show-guide');
+        } else {
+          denWrappers[side].classList.add('hidden');
+          slots[`${side}-den`].classList.remove('show-guide');
+        }
+      });
+    }
+
+    /* =====================================================================
+       ROOT FINDING & EQUIVALENCE CHECK (THE HEART OF THE VALIDATOR)
+       ===================================================================== */
+    function evaluateElement(el, xVal) {
+      let val = 0;
+      if (el.type === 'group') {
+        val = evaluateSlot(el.children, xVal);
+      } else if (el.type === 'fraction_inline') {
+        const numVal = evaluateSlot(el.numChildren, xVal);
+        const denVal = evaluateSlot(el.denChildren, xVal);
+        if (Math.abs(denVal) < 1e-12) return NaN;
+        val = numVal / denVal;
+      } else {
+        if (!isNaN(el.text)) {
+          val = Number(el.text);
+        } else if (el.text === targetVar) {
+          val = xVal;
+        } else {
+          const m = el.text.match(/^([+-]?\d+(?:\.\d+)?)([a-zA-Z]+)$/);
+          val = m ? Number(m[1]) * (m[2] === targetVar ? xVal : 1.414) : (el.text === targetVar ? xVal : 1.414);
+        }
+      }
+      if (el.addOp === '-') val = -val;
+      if (el.mulOp === '/') { // Kept for backwards comp, but no longer settable in UI
+        if (Math.abs(val) < 1e-12) return NaN;
+        val = 1 / val;
+      }
+      return val;
+    }
+
+    function evaluateSlot(items, xVal) {
+      if (!items || items.length === 0) return 0;
+      let totalSum = 0, currentTerm = null;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        let val = evaluateElement(it, xVal);
+        if (isNaN(val)) return NaN;
+        if (it.isFactor) {
+          if (currentTerm === null) currentTerm = val;
+          else currentTerm *= val;
+        } else {
+          if (currentTerm !== null) totalSum += currentTerm;
+          currentTerm = val;
+        }
+      }
+      if (currentTerm !== null) totalSum += currentTerm;
+      return totalSum;
+    }
+
+    function evaluateSide(sideObj, xVal) {
+      const num = evaluateSlot(sideObj.num, xVal);
+      const den = (sideObj.den && sideObj.den.length > 0) ? evaluateSlot(sideObj.den, xVal) : 1;
+      if (isNaN(num) || isNaN(den) || Math.abs(den) < 1e-12) return NaN;
+      return num / den;
+    }
+
+    function findRoots(f) {
+      let roots = [];
+      const addRoot = (r) => {
+        if (r !== null && isFinite(r) && Math.abs(f(r)) < 1e-4) {
+          if (!roots.some(existing => Math.abs(existing - r) < 1e-3)) roots.push(r);
+        }
+      };
+
+      const bisection = (a, b) => {
+        for (let i = 0; i < 40; i++) {
+          let m = (a + b) / 2;
+          let fm = f(m);
+          if (fm === 0) return m;
+          if (f(a) * fm < 0) b = m; else a = m;
+        }
+        return (a + b) / 2;
+      };
+
+      const numSamples = 1000;
+      let prevX = -100;
+      let prevY = f(prevX);
+      for (let i = 1; i <= numSamples; i++) {
+        let x = -100 + (200 * i) / numSamples;
+        let y = f(x);
+        if (isFinite(y) && isFinite(prevY) && y * prevY <= 0) {
+          addRoot(bisection(prevX, x));
+        }
+        prevX = x; prevY = y;
+      }
+
+      [-20, -5, -1, 0, 1, 5, 20].forEach(guess => {
+        let x = guess;
+        for (let i = 0; i < 20; i++) {
+          let y = f(x);
+          if (Math.abs(y) < 1e-6) { addRoot(x); break; }
+          let dy = (f(x + 1e-5) - f(x - 1e-5)) / 2e-5;
+          if (Math.abs(dy) < 1e-8) break;
+          x = x - y / dy;
+        }
+      });
+      return roots.sort((a, b) => a - b);
+    }
+
+    function isAlgebraicallyEquivalent(trialState) {
+      const f_orig = (x) => evaluateSide(equation.lhs, x) - evaluateSide(equation.rhs, x);
+      const f_trial = (x) => evaluateSide(trialState.lhs, x) - evaluateSide(trialState.rhs, x);
+
+      const testPoints = [-3.1415, 0.5772, 2.7182, 10.101];
+      let origIdentity = testPoints.every(x => Math.abs(f_orig(x)) < 1e-5);
+      let trialIdentity = testPoints.every(x => Math.abs(f_trial(x)) < 1e-5);
+      if (origIdentity && trialIdentity) return true;
+      if (origIdentity !== trialIdentity) return false;
+
+      const rootsOrig = findRoots(f_orig);
+      const rootsTrial = findRoots(f_trial);
+
+      if (rootsOrig.length === 0 && rootsTrial.length === 0) {
+        let r1 = f_trial(testPoints[0]) / f_orig(testPoints[0]);
+        let r2 = f_trial(testPoints[1]) / f_orig(testPoints[1]);
+        return Math.abs(r1 - r2) < 1e-4 && isFinite(r1) && r1 !== 0;
+      }
+
+      if (rootsOrig.length !== rootsTrial.length) return false;
+
+      for (let i = 0; i < rootsOrig.length; i++) {
+        if (Math.abs(rootsOrig[i] - rootsTrial[i]) > 1e-3) return false;
+      }
+
+      let diffCheck = f_trial(testPoints[0]);
+      if (!isFinite(diffCheck) || Math.abs(diffCheck) < 1e-6) {
+         diffCheck = f_trial(testPoints[1]);
+      }
+      return isFinite(diffCheck) && Math.abs(diffCheck) > 1e-6;
+    }
+
+    /* =====================================================================
+       DRAG & DROP SYSTEM (Division Mode Removed)
+       ===================================================================== */
+    function onPointerDown(e, item, side, slot) {
+      if (e.button !== 0) return;
+      if (e.shiftKey) {
+        if (selectedIds.has(item.id)) selectedIds.delete(item.id);
+        else selectedIds.add(item.id);
+        render(); return;
+      }
+      if (!selectedIds.has(item.id)) {
+        selectedIds.clear();
+        selectedIds.add(item.id);
+        render();
+      }
+
+      isDragging = true;
+      pointerPos = { x: e.clientX, y: e.clientY };
+
+      const itemsToDrag = equation[side][slot].filter(i => selectedIds.has(i.id));
+      let payloadItems = JSON.parse(JSON.stringify(itemsToDrag));
+      const originalIds = new Set(itemsToDrag.map(i => i.id));
+
+      if (payloadItems.length > 1) {
+        const primaryAddOp = payloadItems[0].addOp;
+        payloadItems[0].addOp = '+';
+        payloadItems = [createGroup(payloadItems, primaryAddOp, '*', false)];
+      }
+
+      // Dragging does not choose an algebraic operation automatically.
+      // The user must press E for multiply or R for add/subtract.
+      let initialMode = null;
+
+      dragPayload = {
+        sourceSide: side, sourceSlot: slot,
+        originalIds: originalIds, mode: initialMode, items: payloadItems
+      };
+
+      // No operation-specific body class is added yet: the ghost remains '?'.
+      document.body.className = 'is-dragging-active';
+      
+      const oppSide = side === 'lhs' ? 'rhs' : 'lhs';
+      sidePanels[oppSide].classList.add('target-available');
+
+      ['lhs', 'rhs'].forEach(s => {
+        denWrappers[s].classList.remove('hidden');
+        slots[`${s}-den`].classList.add('show-guide');
+        slots[`${s}-num`].classList.add('show-guide');
+      });
+
+      refreshGhost();
+      ghostEl.style.display = 'block';
+      updateGhostTransform();
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    }
+
+    function refreshGhost() {
+      let opIcon = '?';
+      if (dragPayload.mode === 'multiply') opIcon = '×';
+      else if (dragPayload.mode === 'add') opIcon = '+';
+      else if (dragPayload.mode === 'subtract') opIcon = '−';
+
+      let innerMath = dragPayload.items.map((it, idx) => formatElementHTML(it, idx, dragPayload.items.length, false)).join(' ');
+      if (dragPayload.mode === 'add' || dragPayload.mode === 'subtract') {
+        innerMath = `(${innerMath})`;
+      }
+
+      ghostEl.innerHTML = `
+        <div class="ghost-content">
+          <span class="ghost-operation-icon ${dragPayload.mode ? `is-${dragPayload.mode}` : 'is-unknown'}">${opIcon}</span>
+           <span>${innerMath}</span>
+        </div>
+      `;
+    }
+
+    function updateGhostTransform() {
+      ghostEl.style.left = `${pointerPos.x}px`;
+      ghostEl.style.top = `${pointerPos.y}px`;
+      ghostEl.style.transform = `translate(-50%, -50%) scale(1.05)`;
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      pointerPos = { x: e.clientX, y: e.clientY };
+      updateGhostTransform();
+
+      Object.values(slots).forEach(s => s.classList.remove('drag-over'));
+      Object.values(sidePanels).forEach(p => p.classList.remove('drag-over-entire'));
+
+      const targetInfo = getDropTargetUnderPointer();
+      if (!targetInfo) return;
+
+      if (targetInfo.type === 'slot') targetInfo.el.classList.add('drag-over');
+      else if (targetInfo.type === 'entire') targetInfo.el.classList.add('drag-over-entire');
+    }
+
+    function getDropTargetUnderPointer() {
+      if (!dragPayload) return null;
+      const oppSide = (dragPayload.sourceSide === 'lhs') ? 'rhs' : 'lhs';
+      for (const slotKey of [`${oppSide}-num`, `${oppSide}-den`]) {
+        const el = slots[slotKey];
+        const rect = el.getBoundingClientRect();
+        if (pointerPos.x >= rect.left && pointerPos.x <= rect.right && pointerPos.y >= rect.top && pointerPos.y <= rect.bottom) {
+          return { type: 'slot', el: el, side: oppSide, slot: el.dataset.slot };
+        }
+      }
+      const sideEl = sidePanels[oppSide];
+      const sideRect = sideEl.getBoundingClientRect();
+      if (pointerPos.x >= sideRect.left && pointerPos.x <= sideRect.right && pointerPos.y >= sideRect.top && pointerPos.y <= sideRect.bottom) {
+        return { type: 'entire', el: sideEl, side: oppSide };
+      }
+      return null;
+    }
+
+    // Converts a dragged term's sign according to the selected algebraic operation.
+    // Example: dragging -3 and choosing subtract means -(-3), so the destination
+    // receives +3. Choosing add means +(-3), so the destination receives -3.
+    function applyAddSubtractSign(payloadUnit, mode) {
+      if (!payloadUnit || (mode !== 'add' && mode !== 'subtract')) return;
+
+      const sourceIsNegative = payloadUnit.addOp === '-';
+
+      if (mode === 'subtract') {
+        payloadUnit.addOp = sourceIsNegative ? '+' : '-';
+      } else {
+        payloadUnit.addOp = sourceIsNegative ? '-' : '+';
+      }
+    }
+
+    /* =====================================================================
+       HOTKEYS
+       - Q: multiplication while dragging
+       - W: addition while dragging
+       - E: subtraction while dragging
+       - R: rewrite selected element
+       - S: simplify, D: toggle fraction layout
+       - F: simplify fraction, A: combine, Z: remove parentheses
+       - Enter confirms a focused input panel.
+       ===================================================================== */
+    window.addEventListener('keydown', (e) => {
+      // Inputs handle Enter themselves so equation/rewrite text is not mistaken
+      // for a sandbox hotkey.
+      if (e.target.tagName === 'INPUT') {
+        if (e.key === 'Enter') {
+          if (rewritePanel.classList.contains('open')) applyRewrite();
+          else applyInputs();
+        }
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+
+      // During a drag, Q multiplies, W adds, and E subtracts.
+      if (isDragging && dragPayload) {
+        if (key === HOTKEY_CONFIG.dragMultiply.key.toLowerCase()) {
+          dragPayload.mode = 'multiply';
+          document.body.className = 'is-dragging-active mode-mul';
+          refreshGhost();
+        } else if (key === HOTKEY_CONFIG.dragAdd.key.toLowerCase()) {
+          dragPayload.mode = 'add';
+          document.body.className = 'is-dragging-active mode-add';
+          refreshGhost();
+        } else if (key === HOTKEY_CONFIG.dragSubtract.key.toLowerCase()) {
+          dragPayload.mode = 'subtract';
+          document.body.className = 'is-dragging-active mode-sub';
+          refreshGhost();
+        }
+        return;
+      }
+
+      // Outside a drag, hotkeys run direct equation transformations.
+      if (!isDragging) {
+        if (key === HOTKEY_CONFIG.simplifyFraction.key.toLowerCase()) simplifyFraction();
+        else if (key === HOTKEY_CONFIG.simplify.key.toLowerCase()) simplifyAndExpand();
+        else if (key === HOTKEY_CONFIG.combine.key.toLowerCase()) combineSelectedMonomials();
+        else if (key === HOTKEY_CONFIG.removeParentheses.key.toLowerCase()) removeSelectedParentheses();
+        else if (key === HOTKEY_CONFIG.fractionLayout.key.toLowerCase()) toggleFractionRepresentation();
+        else if (key === HOTKEY_CONFIG.rewrite.key.toLowerCase()) {
+          e.preventDefault();
+          openRewriteModal();
+        }
+      }
+    });
+
+    document.getElementById('random-btn').onclick = () => {
+      eqInput.value = generateRandomLinearEquation();
+      solveInput.value = 'x';
+      eqInput.focus();
+      eqInput.select();
+    };
+    
+    function onPointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      document.body.className = '';
+      ghostEl.style.display = 'none';
+
+      Object.values(slots).forEach(s => s.classList.remove('drag-over'));
+      Object.values(sidePanels).forEach(p => { p.classList.remove('drag-over-entire', 'target-available'); });
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+
+      const targetInfo = getDropTargetUnderPointer();
+      if (!targetInfo) { dragPayload = null; render(); return; }
+
+      // No operation was selected: cancel the entire move and leave the equation unchanged.
+      if (!dragPayload.mode) {
+        triggerErrorShake();
+        dragPayload = null;
+        render();
+        return;
+      }
+
+      const trialState = JSON.parse(JSON.stringify(equation));
+      const { sourceSide: srcSide, sourceSlot: srcSlot, mode } = dragPayload;
+      const destSide = targetInfo.side;
+
+      // Bundle Payload
+      let payloadUnit;
+      if (dragPayload.items.length === 1) payloadUnit = JSON.parse(JSON.stringify(dragPayload.items[0]));
+      else {
+        const raw = JSON.parse(JSON.stringify(dragPayload.items));
+        raw[0].addOp = '+';
+        payloadUnit = createGroup(raw, '+', '*', false);
+      }
+
+      // Remove from source side
+      trialState[srcSide][srcSlot] = trialState[srcSide][srcSlot].filter(i => !dragPayload.originalIds.has(i.id));
+      if (trialState[srcSide][srcSlot].length > 0) trialState[srcSide][srcSlot][0].isFactor = false;
+      else {
+        const identityToken = (mode === 'multiply' || srcSlot === 'den') ? '1' : '0';
+        trialState[srcSide][srcSlot] = [createScalar(identityToken, '+', '*', false, true)];
+      }
+
+      // Drop context specific logic
+      if (targetInfo.type === 'slot' && targetInfo.slot === 'den') {
+        // Dropping into denominator always makes it a divisor mathematically
+        let curDen = trialState[destSide].den.filter(i => !i.isIdentity && i.text !== '1');
+        payloadUnit.isFactor = (curDen.length > 0);
+        payloadUnit.mulOp = '*'; // Internally '*' in the den array implies division of the whole fraction
+        trialState[destSide].den = curDen.length === 0 ? [payloadUnit] : [...curDen, payloadUnit];
+      } else if (targetInfo.type === 'slot' && targetInfo.slot === 'num') {
+        let curNum = trialState[destSide].num.filter(i => !i.isIdentity && i.text !== '0');
+        if (mode === 'multiply') {
+          payloadUnit.isFactor = (curNum.length > 0);
+          payloadUnit.mulOp = '*';
+          trialState[destSide].num = curNum.length === 0 ? [payloadUnit] : [...curNum, payloadUnit];
+        } else { // add/subtract
+          payloadUnit.isFactor = false;
+          applyAddSubtractSign(payloadUnit, mode);
+          trialState[destSide].num = curNum.length === 0 ? [payloadUnit] : [...curNum, payloadUnit];
+        }
+      } else { // Drop on entire side
+        if (mode === 'multiply') {
+          let curNum = trialState[destSide].num.filter(i => !i.isIdentity && i.text !== '0');
+          if (curNum.length > 1 && curNum.some(i => !i.isFactor)) {
+            const wrapped = createGroup(curNum, '+', '*', false);
+            payloadUnit.isFactor = true; payloadUnit.mulOp = '*';
+            trialState[destSide].num = [wrapped, payloadUnit];
+          } else {
+            payloadUnit.isFactor = (curNum.length > 0); payloadUnit.mulOp = '*';
+            trialState[destSide].num = curNum.length === 0 ? [payloadUnit] : [...curNum, payloadUnit];
+          }
+        } else { // add/subtract to entire side
+          const hasDen = trialState[destSide].den.some(i => !i.isIdentity && i.text !== '1');
+          if (hasDen) {
+            const num = trialState[destSide].num.filter(i => !i.isIdentity);
+            const den = trialState[destSide].den.filter(i => !i.isIdentity);
+            trialState[destSide].num = [createFractionToken(num, den, '+', '*', false)];
+            trialState[destSide].den = [];
+          }
+          let curNum = trialState[destSide].num.filter(i => !i.isIdentity && i.text !== '0');
+          payloadUnit.isFactor = false;
+          applyAddSubtractSign(payloadUnit, mode);
+          trialState[destSide].num = curNum.length === 0 ? [payloadUnit] : [...curNum, payloadUnit];
+        }
+      }
+
+      // Math validation
+      if (isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState;
+        playSound('pling');
+        selectedIds.clear();
+        render();
+        checkTargetSolved();
+      } else {
+        triggerErrorShake();
+        render();
+      }
+      dragPayload = null;
+    }
+
+    let errorToastTimer = null;
+
+    function triggerErrorShake() {
+      playSound('error');
+      const stage = document.getElementById('equation-stage');
+      const flash = document.getElementById('flash-overlay');
+      const toast = document.getElementById('error-toast');
+
+      stage.classList.remove('shake');
+      flash.classList.remove('error');
+
+      void stage.offsetWidth;
+
+      stage.classList.add('shake');
+      flash.classList.add('error');
+
+      if (toast) {
+        toast.textContent = 'Move was disallowed because it would fundamentally change the equation';
+        toast.classList.add('visible');
+
+        if (errorToastTimer) clearTimeout(errorToastTimer);
+        errorToastTimer = setTimeout(() => {
+          toast.classList.remove('visible');
+        }, 4000);
+      }
+
+      setTimeout(() => flash.classList.remove('error'), 300);
+    }
+
+    /* =====================================================================
+       FULL FUNCTIONALITY SUITE RESTORED
+       ===================================================================== */
+    function gcd(a, b) {
+      a = Math.abs(a); b = Math.abs(b);
+      while (b) { let t = b; b = a % b; a = t; }
+      return a;
+    }
+
+    function serializeSlotCanonical(slotList) {
+      return (slotList || []).map(it => {
+        if (it.type === 'scalar') return `${it.addOp}:${it.isFactor ? '*' : '+'}:${it.text}`;
+        if (it.type === 'group') return `(${serializeSlotCanonical(it.children)})`;
+        if (it.type === 'fraction_inline') return `[${serializeSlotCanonical(it.numChildren)}/${serializeSlotCanonical(it.denChildren)}]`;
+        return '';
+      }).join(' ');
+    }
+
+    function simplifyFraction() {
+      const trialState = JSON.parse(JSON.stringify(equation));
+      let modified = false;
+
+      function reduceFractionPair(numList, denList) {
+        let changed = false;
+        if (numList.length === 1 && numList[0].type === 'fraction_inline') {
+          const topFrac = numList[0];
+          numList.splice(0, 1, ...topFrac.numChildren);
+          denList.push(createGroup(topFrac.denChildren, '+', '*', true));
+          changed = true;
+        }
+        if (denList.length === 1 && denList[0].type === 'fraction_inline') {
+          const botFrac = denList[0];
+          numList.push(createGroup(botFrac.denChildren, '+', '*', true));
+          denList.splice(0, 1, ...botFrac.numChildren);
+          changed = true;
+        }
+        if (numList.length === 1 && denList.length === 1 &&
+            numList[0].type === 'scalar' && denList[0].type === 'scalar' &&
+            !isNaN(Number(numList[0].text)) && !isNaN(Number(denList[0].text))) {
+          let n = Number(numList[0].text) * (numList[0].addOp === '-' ? -1 : 1);
+          let d = Number(denList[0].text) * (denList[0].addOp === '-' ? -1 : 1);
+          if (d !== 0) {
+            if (n % d === 0) {
+              const res = n / d;
+              numList[0] = createScalar(Math.abs(res), res < 0 ? '-' : '+', '*', false);
+              denList.length = 0;
+              changed = true;
+            } else {
+              const g = gcd(n, d);
+              if (g > 1) {
+                const sign = (n * d < 0) ? '-' : '+';
+                numList[0] = createScalar(Math.abs(n / g), sign, '*', false);
+                denList[0] = createScalar(Math.abs(d / g), '+', '*', false);
+                changed = true;
+              }
+            }
+          }
+        }
+        return changed;
+      }
+
+      function simplifySlotFractions(items) {
+        let changed = false;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.type === 'fraction_inline') {
+            if (simplifySlotFractions(it.numChildren)) changed = true;
+            if (simplifySlotFractions(it.denChildren)) changed = true;
+            if (reduceFractionPair(it.numChildren, it.denChildren)) {
+              changed = true;
+              if (it.denChildren.length === 0) {
+                const unpacked = it.numChildren[0];
+                unpacked.addOp = it.addOp; unpacked.isFactor = it.isFactor; unpacked.mulOp = it.mulOp;
+                items.splice(i, 1, unpacked);
+                continue;
+              }
+            }
+          } else if (it.type === 'group') {
+            if (simplifySlotFractions(it.children)) changed = true;
+          }
+        }
+
+        for (let i = 0; i < items.length - 1; i++) {
+          const a = items[i], b = items[i + 1];
+          if (a.type === 'fraction_inline' && b.type === 'fraction_inline' && !b.isFactor) {
+            const denA = serializeSlotCanonical(a.denChildren);
+            const denB = serializeSlotCanonical(b.denChildren);
+            if (denA === denB && denA.length > 0) {
+              const mergedNumChildren = JSON.parse(JSON.stringify(a.numChildren));
+              const bNumChildren = JSON.parse(JSON.stringify(b.numChildren));
+              if (b.addOp === '-') bNumChildren.forEach(c => { c.addOp = (c.addOp === '-') ? '+' : '-'; });
+              mergedNumChildren.push(...bNumChildren);
+              const combinedFrac = createFractionToken(mergedNumChildren, JSON.parse(JSON.stringify(a.denChildren)), a.addOp, a.mulOp, a.isFactor);
+              items.splice(i, 2, combinedFrac);
+              changed = true; break;
+            }
+          }
+        }
+        return changed;
+      }
+
+      ['lhs', 'rhs'].forEach(side => {
+        if (trialState[side].den.length > 0 && reduceFractionPair(trialState[side].num, trialState[side].den)) modified = true;
+        if (simplifySlotFractions(trialState[side].num)) modified = true;
+        if (simplifySlotFractions(trialState[side].den)) modified = true;
+      });
+
+      if (modified && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState; playSound('pling'); render(); checkTargetSolved();
+      } else triggerErrorShake();
+    }
+
+    function toggleFractionRepresentation() {
+      const trialState = JSON.parse(JSON.stringify(equation));
+      let modified = false;
+
+      ['lhs', 'rhs'].forEach(side => {
+        const num = trialState[side].num.filter(i => !i.isIdentity);
+        const den = trialState[side].den.filter(i => !i.isIdentity && i.text !== '1');
+        if (den.length > 0) {
+          const inlineFrac = createFractionToken(num, den, '+', '*', false);
+          trialState[side].num = [inlineFrac];
+          trialState[side].den = [];
+          modified = true;
+        } else if (num.length === 1 && num[0].type === 'fraction_inline') {
+          const token = num[0];
+          trialState[side].num = token.numChildren;
+          trialState[side].den = token.denChildren;
+          modified = true;
+        }
+      });
+
+      if (modified && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState; playSound('pling'); render(); checkTargetSolved();
+      } else triggerErrorShake();
+    }
+
+    function decomposeTerm(el) {
+      if (el.type !== 'scalar' || el.isFactor) return null;
+      const text = el.text.trim();
+      const sign = (el.addOp === '-') ? -1 : 1;
+      if (!isNaN(Number(text))) return { coef: sign * Number(text), varKey: '' };
+      const match = text.match(/^([+-]?\d+(?:\.\d+)?)?([a-zA-Z]+)$/);
+      if (match) {
+        let c = 1;
+        if (match[1]) {
+          if (match[1] === '-') c = -1;
+          else if (match[1] === '+') c = 1;
+          else c = Number(match[1]);
+        }
+        return { coef: sign * c, varKey: match[2] };
+      }
+      return null;
+    }
+
+    function combineSelectedMonomials() {
+      if (selectedIds.size === 0) return;
+      const trialState = JSON.parse(JSON.stringify(equation));
+      let applied = false;
+
+      ['lhs', 'rhs'].forEach(side => {
+        ['num', 'den'].forEach(slot => {
+          const list = trialState[side][slot];
+          const indices = [];
+          list.forEach((el, idx) => { if (selectedIds.has(el.id)) indices.push(idx); });
+          if (indices.length >= 2) {
+            let isContiguous = true;
+            for (let k = 1; k < indices.length; k++) {
+              if (indices[k] !== indices[k - 1] + 1) { isContiguous = false; break; }
+            }
+            if (isContiguous) {
+              const selectedItems = indices.map(idx => list[idx]);
+              const validFactors = selectedItems.slice(1).every(item => item.isFactor && item.mulOp === '*');
+              if (validFactors) {
+                let totalCoef = 1, varParts = '', isValidCombine = true;
+                const leadItem = selectedItems[0];
+                if (leadItem.addOp === '-') totalCoef = -1;
+                for (let k = 0; k < selectedItems.length; k++) {
+                  const it = selectedItems[k];
+                  if (it.type !== 'scalar') { isValidCombine = false; break; }
+                  const text = it.text.trim();
+                  if (!isNaN(Number(text))) totalCoef *= Number(text);
+                  else {
+                    const match = text.match(/^([+-]?\d+(?:\.\d+)?)?([a-zA-Z]+)$/);
+                    if (match) {
+                      let c = 1;
+                      if (match[1]) {
+                        if (match[1] === '-') c = -1; else if (match[1] === '+') c = 1; else c = Number(match[1]);
+                      }
+                      totalCoef *= c; varParts += match[2];
+                    } else { isValidCombine = false; break; }
+                  }
+                }
+                if (isValidCombine) {
+                  let combinedText = '';
+                  const sign = totalCoef < 0 ? '-' : '+';
+                  const mag = Math.abs(totalCoef);
+                  if (varParts === '') combinedText = mag.toString();
+                  else combinedText = (mag === 1) ? varParts : `${mag}${varParts}`;
+                  
+                  const newEl = createScalar(combinedText, sign, leadItem.mulOp, leadItem.isFactor);
+                  list.splice(indices[0], indices.length, newEl);
+                  applied = true;
+                }
+              }
+            }
+          }
+       });
+      });
+
+      if (applied && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState; selectedIds.clear(); playSound('pling'); render(); checkTargetSolved();
+      } else triggerErrorShake();
+    }
+
+    function simplifyAndExpand() {
+      let modified = false;
+      const trialState = JSON.parse(JSON.stringify(equation));
+
+      function reduceItems(items) {
+        let changed = false;
+        for (let i = 0; i < items.length; i++) {
+          const el = items[i];
+          if (el.type === 'group') {
+            const hasVar = el.children.some(c => (c.text && /[a-zA-Z]/.test(c.text)) || c.type === 'group');
+            if (!hasVar) {
+              const res = evaluateSlot(el.children, 0);
+              if (!isNaN(res)) {
+                const addOp = res < 0 ? '-' : '+';
+                const newEl = createScalar(Math.abs(res), addOp, el.mulOp, el.isFactor);
+                items.splice(i, 1, newEl);
+                changed = true; continue;
+              }
+            } else if (reduceItems(el.children)) changed = true;
+          }
+        }
+
+        for (let i = 0; i < items.length - 1; i++) {
+          const a = items[i], b = items[i + 1];
+          if (b.isFactor && b.mulOp === '*') {
+            if (!isNaN(Number(a.text)) && !isNaN(Number(b.text))) {
+              const valA = Number(a.text) * (a.addOp === '-' ? -1 : 1);
+              const valB = Number(b.text) * (b.addOp === '-' ? -1 : 1);
+              const product = valA * valB;
+              const resEl = createScalar(Math.abs(product), product < 0 ? '-' : '+', a.mulOp, a.isFactor);
+              items.splice(i, 2, resEl); changed = true; break;
+            }
+            const matchB = b.text.match(/^([+-]?\d+(?:\.\d+)?)?([a-zA-Z]+)$/);
+            if (!isNaN(Number(a.text)) && matchB) {
+              const valA = Number(a.text) * (a.addOp === '-' ? -1 : 1);
+              let coefB = matchB[1] ? Number(matchB[1]) : 1;
+              if (b.addOp === '-') coefB = -coefB;
+              const product = valA * coefB;
+              const sign = product < 0 ? '-' : '+';
+              const coefficient = createScalar(Math.abs(product), sign, a.mulOp, a.isFactor);
+              const variable = createScalar(matchB[2], '+', b.mulOp, true);
+              items.splice(i, 2, coefficient, variable); changed = true; break;
+            }
+          }
+        }
+
+        const termBuckets = new Map();
+        const nonCombinable = [];
+        items.forEach((item, originalIndex) => {
+          const decomp = decomposeTerm(item);
+          if (decomp !== null) {
+            if (!termBuckets.has(decomp.varKey)) termBuckets.set(decomp.varKey, { totalCoef: 0, firstIndex: originalIndex, count: 0 });
+            const b = termBuckets.get(decomp.varKey);
+            b.totalCoef += decomp.coef; b.count++;
+          } else nonCombinable.push({ item, index: originalIndex });
+        });
+
+        let hasCombinable = Array.from(termBuckets.values()).some(b => b.count > 1);
+        if (hasCombinable) {
+          const reconstructed = [];
+          for (const [vKey, b] of termBuckets.entries()) {
+            if (b.totalCoef === 0) continue;
+            const addOp = b.totalCoef < 0 ? '-' : '+';
+            const mag = Math.abs(b.totalCoef);
+            if (vKey === '') {
+              reconstructed.push({ item: createScalar(mag, addOp, '*', false), order: b.firstIndex });
+            } else if (mag === 1) {
+              reconstructed.push({ item: createScalar(vKey, addOp, '*', false), order: b.firstIndex });
+            } else {
+              reconstructed.push({ item: createScalar(mag, addOp, '*', false), order: b.firstIndex });
+              reconstructed.push({ item: createScalar(vKey, '+', '*', true), order: b.firstIndex + 0.5 });
+            }
+          }
+          nonCombinable.forEach(nc => reconstructed.push({ item: nc.item, order: nc.index }));
+          reconstructed.sort((a, b) => a.order - b.order);
+          const finalItems = reconstructed.map(r => r.item);
+          if (finalItems.length === 0) finalItems.push(createScalar('0', '+', '*', false, true));
+          items.splice(0, items.length, ...finalItems);
+          changed = true;
+        }
+
+        for (let i = 0; i < items.length - 1; i++) {
+          const a = items[i], b = items[i + 1];
+          let multiplier = null, groupEl = null, leadAddOp = '+';
+          if (!isNaN(Number(a.text)) && b.isFactor && b.type === 'group') {
+            multiplier = Number(a.text) * (a.addOp === '-' ? -1 : 1); groupEl = b; leadAddOp = a.addOp;
+          } else if (a.type === 'group' && b.isFactor && !isNaN(Number(b.text))) {
+            multiplier = Number(b.text) * (b.addOp === '-' ? -1 : 1); groupEl = a; leadAddOp = a.addOp;
+          }
+          if (multiplier !== null && groupEl !== null) {
+            const expanded = groupEl.children.map((child, cIdx) => {
+              const c = JSON.parse(JSON.stringify(child)); c.isFactor = false;
+              if (!isNaN(Number(c.text))) {
+                const product = Number(c.text) * multiplier;
+                c.text = Math.abs(product).toString(); c.addOp = (product < 0 ? '-' : '+');
+              } else {
+                let sign = multiplier < 0 ? -1 : 1, mag = Math.abs(multiplier);
+                let prefix = (mag === 1) ? '' : mag.toString();
+                if (c.text.startsWith('-')) { sign = -sign; c.text = c.text.substring(1); }
+                c.text = prefix + c.text; c.addOp = (sign < 0 ? '-' : '+');
+              }
+              if (cIdx === 0 && leadAddOp === '-') c.addOp = (c.addOp === '-' ? '+' : '-');
+              return c;
+            });
+            items.splice(i, 2, ...expanded); changed = true; break;
+          }
+        }
+
+        for (let i = 0; i < items.length - 1; i++) {
+          const a = items[i], b = items[i + 1];
+          if (a.type === 'group' && a.children.length === 1) {
+            const inner = a.children[0];
+            inner.addOp = a.addOp; inner.isFactor = a.isFactor; inner.mulOp = a.mulOp;
+            items.splice(i, 1, inner); changed = true;
+          }
+        }
+        return changed;
+      }
+
+      ['lhs', 'rhs'].forEach(side => {
+        if (reduceItems(trialState[side].num)) modified = true;
+        if (reduceItems(trialState[side].den)) modified = true;
+      });
+
+      if (modified && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState; playSound('pling'); render(); checkTargetSolved();
+      } else triggerErrorShake();
+    }
+
+    function removeSelectedParentheses() {
+      if (selectedIds.size === 0) return;
+      const trialState = JSON.parse(JSON.stringify(equation));
+      let unpacked = false;
+
+      ['lhs', 'rhs'].forEach(side => {
+        ['num', 'den'].forEach(slot => {
+          const items = trialState[side][slot];
+          for (let i = 0; i < items.length; i++) {
+            const el = items[i];
+            if (el.type === 'group' && selectedIds.has(el.id)) {
+              const unpackedChildren = el.children.map((c, idx) => {
+                const child = JSON.parse(JSON.stringify(c));
+                if (idx === 0) {
+                  child.addOp = el.addOp; child.isFactor = el.isFactor; child.mulOp = el.mulOp;
+                }
+                return child;
+              });
+              items.splice(i, 1, ...unpackedChildren); unpacked = true; break;
+            }
+          }
+        });
+      });
+
+      if (unpacked && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState; selectedIds.clear(); playSound('pling'); render(); checkTargetSolved();
+      } else triggerErrorShake();
+    }
+
+    /* =====================================================================
+       REWRITE MODAL LOGIC (Validation Built-in)
+       ===================================================================== */
+    function serializeElementToExpression(el, isFirst = true) {
+      if (el.type === 'group') {
+        const inner = el.children.map((c, i) => serializeElementToExpression(c, i === 0)).join(' ');
+        const wrapped = `(${inner})`;
+        if (el.isFactor) return `* ${wrapped}`;
+        return isFirst ? (el.addOp === '-' ? `-${wrapped}` : wrapped) : `${el.addOp} ${wrapped}`;
+      }
+      if (el.type === 'fraction_inline') {
+        const nInner = el.numChildren.map((c, i) => serializeElementToExpression(c, i === 0)).join(' ');
+        const dInner = el.denChildren.map((c, i) => serializeElementToExpression(c, i === 0)).join(' ');
+        const fracStr = `${nInner}/${dInner}`;
+        if (el.isFactor) return `* ${fracStr}`;
+        return isFirst ? (el.addOp === '-' ? `-${fracStr}` : fracStr) : `${el.addOp} ${fracStr}`;
+      }
+      let base = el.text;
+      if (el.isFactor) return `* ${base}`;
+      if (isFirst) return el.addOp === '-' ? `-${base}` : base;
+      return `${el.addOp} ${base}`;
+    }
+
+    function openRewriteModal() {
+      if (selectedIds.size === 0) return;
+      let selectedElements = [];
+      let selectedDomNodes = [];
+
+      ['lhs', 'rhs'].forEach(s => {
+        ['num', 'den'].forEach(slot => {
+          equation[s][slot].forEach(el => {
+            if (selectedIds.has(el.id)) {
+              selectedElements.push(el);
+              const node = document.querySelector(`.math-element[data-id="${el.id}"]`);
+              if (node) selectedDomNodes.push(node);
+            }
+          });
+        });
+      });
+
+      if (selectedElements.length === 0 || selectedDomNodes.length === 0) return;
+      let serialized = selectedElements.map((el, i) => serializeElementToExpression(el, i === 0)).join(' ').trim();
+      rewriteInput.value = serialized;
+
+      let minLeft = Infinity, maxRight = -Infinity, minTop = Infinity;
+      selectedDomNodes.forEach(node => {
+        const r = node.getBoundingClientRect();
+        if (r.left < minLeft) minLeft = r.left;
+        if (r.right > maxRight) maxRight = r.right;
+        if (r.top < minTop) minTop = r.top;
+      });
+
+      const centerX = (minLeft + maxRight) / 2;
+      let targetTop = minTop - 16;
+      if (targetTop < 80) targetTop = minTop + selectedDomNodes[0].offsetHeight + 90;
+
+      rewritePanel.style.left = `${centerX}px`;
+      rewritePanel.style.top = `${targetTop}px`;
+      rewritePanel.classList.add('open');
+
+      setTimeout(() => { rewriteInput.focus(); rewriteInput.select(); }, 10);
+    }
+
+    function applyRewrite() {
+      const newTokens = parseSideTokens(rewriteInput.value);
+      if (newTokens.length === 0) { triggerErrorShake(); return; }
+
+      const trialState = JSON.parse(JSON.stringify(equation));
+      let replaced = false;
+
+      ['lhs', 'rhs'].forEach(side => {
+        ['num', 'den'].forEach(slot => {
+          const originalList = trialState[side][slot];
+          const firstIdx = originalList.findIndex(i => selectedIds.has(i.id));
+          if (firstIdx !== -1) {
+            const filtered = originalList.filter(i => !selectedIds.has(i.id));
+            filtered.splice(firstIdx, 0, ...newTokens);
+           
+            trialState[side][slot] = filtered;
+            replaced = true;
+          }
+        });
+      });
+
+      if (replaced && isAlgebraicallyEquivalent(trialState)) {
+        equation = trialState;
+        playSound('pling');
+        selectedIds.clear();
+        rewritePanel.classList.remove('open');
+        render();
+        checkTargetSolved();
+      } else {
+        triggerErrorShake();
+      }
+    }
+
+    document.getElementById('rewrite-confirm-btn').onclick = applyRewrite;
+    document.getElementById('rewrite-cancel-btn').onclick = () => rewritePanel.classList.remove('open');
+
+    /* =====================================================================
+       WIN CONDITION CHECK
+       ===================================================================== */
+    function dismissSuccessMessage() {
+      document.getElementById('success-toast').classList.remove('visible');
+      document.getElementById('toggle-editor-btn').classList.remove('is-flashing');
+    }
+
+    function checkTargetSolved() {
+      const sides = ['lhs', 'rhs'];
+      let solved = false;
+      sides.forEach((side, idx) => {
+        const oppSide = sides[1 - idx];
+        const num = equation[side].num.filter(i => !i.isIdentity || i.text !== '0');
+        const den = equation[side].den.filter(i => !i.isIdentity || i.text !== '1');
+        const aloneInNum = num.length === 1 && num[0].text === targetVar && num[0].addOp === '+' && !num[0].isFactor;
+        const absentInOpp = !equation[oppSide].num.some(i => (i.text || '').includes(targetVar)) &&
+                            !equation[oppSide].den.some(i => (i.text || '').includes(targetVar));
+        if (aloneInNum && den.length === 0 && absentInOpp) solved = true;
+      });
+
+      if (solved && !targetWasSolved) {
+        targetWasSolved = true;
+        const flash = document.getElementById('flash-overlay');
+        flash.classList.add('celebrate');
+        playSound('celebration');
+        setTimeout(() => flash.classList.remove('celebrate'), 1500);
+        document.getElementById('success-message').textContent = `Good Job! You solved for ${targetVar}. Create a new random equation or input your own.`;
+        document.getElementById('success-toast').classList.add('visible');
+        document.getElementById('toggle-editor-btn').classList.add('is-flashing');
+      }
+      if (!solved) targetWasSolved = false;
+    }
+
+    /* =====================================================================
+       EDITOR UI & INIT
+       ===================================================================== */
+    const editPanel = document.getElementById('editor-panel');
+    const eqInput = document.getElementById('eq-input');
+    const solveInput = document.getElementById('solve-input');
+    
+    function applyInputs() {
+      setupEquation(eqInput.value, solveInput.value);
+      editPanel.classList.remove('open');
+    }
+    
+    document.getElementById('toggle-editor-btn').onclick = () => {
+      const open = editPanel.classList.toggle('open');
+      if (open) { eqInput.focus(); eqInput.select(); }
+    };
+    const aboutDialog = document.getElementById('about-dialog');
+    document.getElementById('about-btn').onclick = () => aboutDialog.showModal();
+    document.getElementById('about-close-btn').onclick = () => aboutDialog.close();
+    document.getElementById('dismiss-success-btn').onclick = dismissSuccessMessage;
+    document.getElementById('apply-btn').onclick = applyInputs;
+    document.getElementById('close-btn').onclick = () => editPanel.classList.remove('open');
+
+    // Startup Init
+    setupEquation('3 = 4/x', 'x');
+
+    /* =====================================================================
+       HOTKEY & RIBBON CONFIGURATION
+       Edit this block to change displayed labels, descriptions, or shortcuts.
+       ===================================================================== */
+    const HOTKEY_CONFIG = {
+      dragMultiply: { key: 'Q', label: 'Multiply', hint: 'While dragging, choose multiplication and apply the term to the opposite side.' },
+      dragAdd:      { key: 'W', label: 'Add', hint: 'While dragging, choose addition. The dragged term is added to the opposite side.' },
+      dragSubtract: { key: 'E', label: 'Subtract', hint: 'While dragging, choose subtraction. A dragged negative term changes sign when moved.' },
+      rewrite:      { key: 'R', label: 'Rewrite', hint: 'Select an element, then replace it with your own expression. The rewrite is approved only if the equation still holds.' },
+      simplify:     { key: 'S', label: 'Simplify', hint: 'Simplify or expand the selected expression while preserving the equation.' },
+      fractionLayout:{ key: 'D', label: 'Toggle Layout', hint: 'Switch the selected fraction between whole-side and inline fraction layouts.' },
+      simplifyFraction:{ key: 'F', label: 'Simplify Fraction', hint: 'Reduce fractions and combine matching fraction terms into simplest form.' },
+      combine:      { key: 'A', label: 'Combine', hint: 'Combine selected or matching like terms, for example 2x + 3x becomes 5x.' },
+      removeParentheses:{ key: 'Z', label: 'Remove ( )', hint: 'Remove parentheses around a selected grouped expression.' }
+    };
+
+    function renderControlsHint() {
+      const container = document.getElementById('controls-hint');
+      if (!container) return;
+
+      container.innerHTML = '';
+
+      const dragHint = document.createElement('span');
+      dragHint.className = 'control-item';
+      dragHint.tabIndex = 0;
+      dragHint.innerHTML = '<span>Drag &amp; Drop freely.</span><span class="control-tooltip">Drag an element to the opposite side, then choose an operation with Q, W, or E.</span>';
+      container.appendChild(dragHint);
+
+      Object.values(HOTKEY_CONFIG).forEach(control => {
+        const item = document.createElement('span');
+        item.className = 'control-item';
+        item.tabIndex = 0;
+
+        const badge = document.createElement('span');
+        badge.className = 'key-badge';
+        badge.textContent = control.key;
+
+        const label = document.createElement('span');
+        label.textContent = control.label;
+
+        const tooltip = document.createElement('span');
+        tooltip.className = 'control-tooltip';
+        tooltip.textContent = control.hint;
+
+        item.append(badge, label, tooltip);
+        container.appendChild(item);
+      });
+    }
+
+    renderControlsHint();
+
+    function randomWholeNumber() {
+      return Math.floor(Math.random() * 27) - 13;
+    }
+
+    function formatLinearTerm(coefficient) {
+      if (coefficient === 0) return '';
+      return `${coefficient}*x`;
+    }
+
+    function formatLinearSide(coefficient, constant) {
+      const variableTerm = formatLinearTerm(coefficient);
+      if (!variableTerm) return constant.toString();
+      if (constant === 0) return variableTerm;
+      if (constant > 0) return `${variableTerm} + ${constant}`;
+      return `${variableTerm} - ${Math.abs(constant)}`;
+    }
+
+    function generateRandomLinearEquation() {
+      let leftCoefficient = 0;
+      while (leftCoefficient === 0) leftCoefficient = randomWholeNumber();
+
+      const leftConstant = randomWholeNumber();
+
+      // Generate one of two valid first-order forms:
+      // a*x + b  OR  a*x + b = c*x + d
+      if (Math.random() < 0.5) {
+        const rightConstant = randomWholeNumber();
+        return `${formatLinearSide(leftCoefficient, leftConstant)} = ${rightConstant}`;
+      }
+
+      let rightCoefficient = leftCoefficient;
+      while (rightCoefficient === leftCoefficient) rightCoefficient = randomWholeNumber();
+      const rightConstant = randomWholeNumber();
+
+      return `${formatLinearSide(leftCoefficient, leftConstant)} = ${formatLinearSide(rightCoefficient, rightConstant)}`;
+    }
+  </script>
+</body>
+</html>
