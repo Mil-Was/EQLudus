@@ -2,7 +2,7 @@
 
 EQLudus is an interactive algebra sandbox for practicing how to solve equations. Move terms across the equals sign, choose an operation, and get immediate feedback when a move changes the equation.
 
-The current app is the standalone file [`VEQ_commented_1.html`](VEQ_commented_1.html). It runs in a modern browser and does not require a build step, package installation, or server.
+The current app is the standalone file [`EQLudus_01.html`](EQLudus_01.html). It runs in a modern browser and does not require a build step, package installation, or server.
 
 ## Run
 
