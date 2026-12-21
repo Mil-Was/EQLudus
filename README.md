@@ -6,9 +6,9 @@ The current app is the standalone file [`EQLudus_01.html`](EQLudus_01.html). It 
 
 ## Run
 
-Open `VEQ_commented_1.html` in a modern browser. To run it from VS Code, open the file and use **Open with Live Server** if that extension is installed, or open the HTML file directly in your browser.
+Open the html file in a modern browser. To run it from VS Code, open the file and use **Open with Live Server** if that extension is installed, or open the HTML file directly in your browser.
 
-The page starts with `3 = 4/x`, with `x` as the target variable. Choose **New/Edit Equation** to enter another equation and select the variable to solve for. The editor accepts slash fractions such as `4/x` and LaTeX fractions such as `\frac{4}{x}`.
+Choose **New/Edit Equation** to enter another equation and select the variable to solve for. The editor accepts slash fractions such as `4/x` and LaTeX fractions such as `\frac{4}{x}`.
 
 ## Using the Sandbox
 
@@ -27,17 +27,6 @@ Click a term to select it. Shift-click additional terms to select multiple terms
 | `Z` | Remove parentheses around a selected group |
 
 The toolbar also displays these shortcuts and provides brief explanations on hover or keyboard focus. Press Enter in an equation or rewrite input to confirm it.
-
-## Themes and Appearance
-
-Use the theme menu in the upper-right corner to choose between **Midnight**, **Chalkboard**, **Ocean Glass**, **Paper & Ink**, and **Apple**. Apple is the startup theme. The interface uses the native Apple system font when available and falls back to the platform's system font elsewhere.
-
-The equation box and target-variable display corner radii are independently adjustable in the `:root` CSS block:
-
-```css
---equation-stage-radius: 12px;
---target-indicator-radius: 12px;
-```
 
 ## Scope
 
